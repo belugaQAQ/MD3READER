@@ -19,6 +19,7 @@ dependencies:
   shared_preferences: ^2.2.2
   window_manager: ^0.3.7
   path_provider: ^2.1.1
+  path: ^1.8.3
   file_picker: ^6.1.1
   url_launcher: ^6.2.2
   epubx: ^4.0.0
