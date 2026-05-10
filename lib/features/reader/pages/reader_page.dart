@@ -9,6 +9,7 @@ import '../providers/reader_provider.dart';
 import '../widgets/reader_menu.dart';
 import '../widgets/reader_progress_bar.dart';
 import '../../../data/models/reader_config.dart';
+import '../../bookmark/providers/bookmark_provider.dart';
 
 class ReaderPage extends ConsumerStatefulWidget {
   final int bookId;
@@ -149,6 +150,29 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
   }
 
+  /// 添加书签
+  Future<void> _addBookmark() async {
+    final state = ref.read(readerProvider);
+    final chapterTitle = state.currentChapterData?.title ?? '';
+
+    final actions = ref.read(bookmarkActionsProvider);
+    await actions.addBookmark(
+      bookId: widget.bookId,
+      chapterIndex: state.currentChapter,
+      pageIndex: state.currentPage,
+      selectedText: chapterTitle,
+    );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('已添加书签'),
+          duration: Duration(seconds: 1),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(readerProvider);
@@ -213,6 +237,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                 onSettings: () {
                   // TODO: 打开设置
                 },
+                onBookmark: _addBookmark,
                 onPreviousChapter: () {
                   ref.read(readerProvider.notifier).goToChapter(
                         state.currentChapter - 1,

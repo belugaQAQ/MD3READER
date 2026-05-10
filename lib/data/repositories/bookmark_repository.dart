@@ -24,4 +24,6 @@ class BookmarkRepository {
   Future<int> deleteBookmark(int id) => _dao.deleteBookmark(id);
   Future<int> deleteBookmarksByBook(int bookId) =>
       _dao.deleteBookmarksByBook(bookId);
+  Future<List<Bookmark>> getAllBookmarks() => _dao.getAllBookmarks();
+  Stream<List<Bookmark>> watchAllBookmarks() => _dao.watchAllBookmarks();
 }

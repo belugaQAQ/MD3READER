@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../../data/datasources/local/preferences/app_preferences.dart';
 import '../../../data/providers/preferences_provider.dart';
+import '../../sync/providers/sync_provider.dart';
 
 class SyncSettingsPage extends ConsumerStatefulWidget {
   const SyncSettingsPage({super.key});
@@ -57,25 +59,11 @@ class _SyncSettingsPageState extends ConsumerState<SyncSettingsPage> {
     setState(() => _isTesting = true);
     try {
       await _saveSettings();
-      // Basic validation
-      final url = _urlController.text.trim();
-      if (url.isEmpty) {
-        throw Exception('请输入 WebDAV 地址');
-      }
-      final uri = Uri.tryParse(url);
-      if (uri == null || !uri.hasScheme) {
-        throw Exception('WebDAV 地址格式不正确');
-      }
-      if (_userController.text.trim().isEmpty) {
-        throw Exception('请输入用户名');
-      }
-
-      // TODO: Implement actual WebDAV connection test
-      await Future.delayed(const Duration(seconds: 1));
-
+      final syncNotifier = ref.read(syncProvider.notifier);
+      final success = await syncNotifier.testConnection();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('连接成功')),
+          SnackBar(content: Text(success ? '连接成功' : '连接失败')),
         );
       }
     } catch (e) {
@@ -94,7 +82,8 @@ class _SyncSettingsPageState extends ConsumerState<SyncSettingsPage> {
   Future<void> _backup() async {
     try {
       await _saveSettings();
-      // TODO: Implement actual WebDAV backup
+      final syncNotifier = ref.read(syncProvider.notifier);
+      await syncNotifier.backup();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('备份成功')),
@@ -110,9 +99,31 @@ class _SyncSettingsPageState extends ConsumerState<SyncSettingsPage> {
   }
 
   Future<void> _restore() async {
+    // 确认对话框
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('确认恢复'),
+        content: const Text('从 WebDAV 恢复数据将会与本地数据合并，是否继续？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('恢复'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
     try {
       await _saveSettings();
-      // TODO: Implement actual WebDAV restore
+      final syncNotifier = ref.read(syncProvider.notifier);
+      await syncNotifier.restore();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('恢复成功')),
@@ -129,11 +140,15 @@ class _SyncSettingsPageState extends ConsumerState<SyncSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final syncState = ref.watch(syncProvider);
+    final theme = Theme.of(context);
+
     return Scaffold(
       appBar: AppBar(title: const Text('WebDAV 同步')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // WebDAV 配置
           TextField(
             controller: _urlController,
             decoration: const InputDecoration(
@@ -169,6 +184,8 @@ class _SyncSettingsPageState extends ConsumerState<SyncSettingsPage> {
             obscureText: _obscurePassword,
           ),
           const SizedBox(height: 24),
+
+          // 测试连接按钮
           FilledButton.tonal(
             onPressed: _isTesting ? null : _testConnection,
             child: _isTesting
@@ -180,25 +197,100 @@ class _SyncSettingsPageState extends ConsumerState<SyncSettingsPage> {
                 : const Text('测试连接'),
           ),
           const SizedBox(height: 12),
+
+          // 备份和恢复按钮
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _backup,
-                  icon: const Icon(Icons.cloud_upload),
+                child: FilledButton.icon(
+                  onPressed: syncState.isSyncing ? null : _backup,
+                  icon: syncState.isSyncing
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.cloud_upload, size: 18),
                   label: const Text('备份'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _restore,
-                  icon: const Icon(Icons.cloud_download),
+                  onPressed: syncState.isSyncing ? null : _restore,
+                  icon: const Icon(Icons.cloud_download, size: 18),
                   label: const Text('恢复'),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 24),
+
+          // 上次同步时间
+          if (syncState.lastSyncTime != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.schedule,
+                      size: 20,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '上次同步',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            DateFormat('yyyy-MM-dd HH:mm:ss')
+                                .format(syncState.lastSyncTime!),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+          // 错误信息
+          if (syncState.error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Card(
+                color: theme.colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 20,
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          syncState.error!,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onErrorContainer,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -41,6 +41,13 @@ class SettingsPage extends ConsumerWidget {
             title: '数据',
             children: [
               ListTile(
+                leading: const Icon(Icons.bookmark),
+                title: const Text('书签管理'),
+                subtitle: const Text('查看和管理所有书签'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/bookmarks'),
+              ),
+              ListTile(
                 leading: const Icon(Icons.cloud),
                 title: const Text('WebDAV 同步'),
                 subtitle: const Text('备份与恢复'),

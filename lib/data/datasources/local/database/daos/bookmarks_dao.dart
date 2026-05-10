@@ -29,4 +29,10 @@ class BookmarksDao extends DatabaseAccessor<AppDatabase>
 
   Future<int> deleteBookmarksByBook(int bookId) =>
       (delete(bookmarksTable)..where((t) => t.bookId.equals(bookId))).go();
+
+  Future<List<Bookmark>> getAllBookmarks() =>
+      (select(bookmarksTable)..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
+
+  Stream<List<Bookmark>> watchAllBookmarks() =>
+      (select(bookmarksTable)..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
 }

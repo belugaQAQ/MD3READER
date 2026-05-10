@@ -12,6 +12,7 @@ import '../../features/settings/pages/reader_settings_page.dart';
 import '../../features/settings/pages/theme_settings_page.dart';
 import '../../features/settings/pages/sync_settings_page.dart';
 import '../../features/reader/pages/reader_page.dart';
+import '../../features/bookmark/pages/bookmark_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
@@ -56,6 +57,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 ),
               ),
             ],
+          ),
+          GoRoute(
+            path: '/bookmarks',
+            builder: (context, state) => const BookmarkPage(),
           ),
         ],
       ),

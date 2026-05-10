@@ -9,6 +9,7 @@ class ReaderMenu extends ConsumerWidget {
   final VoidCallback onSettings;
   final VoidCallback onPreviousChapter;
   final VoidCallback onNextChapter;
+  final VoidCallback onBookmark;
 
   const ReaderMenu({
     super.key,
@@ -17,6 +18,7 @@ class ReaderMenu extends ConsumerWidget {
     required this.onSettings,
     required this.onPreviousChapter,
     required this.onNextChapter,
+    required this.onBookmark,
   });
 
   @override
@@ -42,6 +44,7 @@ class ReaderMenu extends ConsumerWidget {
                   onBack: onBack,
                   onToc: onToc,
                   onSettings: onSettings,
+                  onBookmark: onBookmark,
                 ),
               ],
             ),
@@ -73,12 +76,14 @@ class _TopBar extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onToc;
   final VoidCallback onSettings;
+  final VoidCallback onBookmark;
 
   const _TopBar({
     required this.state,
     required this.onBack,
     required this.onToc,
     required this.onSettings,
+    required this.onBookmark,
   });
 
   @override
@@ -118,6 +123,12 @@ class _TopBar extends StatelessWidget {
                   ),
               ],
             ),
+          ),
+          // 书签按钮
+          IconButton(
+            icon: const Icon(Icons.bookmark_add_outlined),
+            onPressed: onBookmark,
+            tooltip: '添加书签',
           ),
           // 目录按钮
           IconButton(
