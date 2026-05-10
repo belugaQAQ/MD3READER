@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import '../engine/content_renderer.dart';
 import '../providers/reader_provider.dart';
 import '../widgets/reader_menu.dart';
 import '../widgets/reader_progress_bar.dart';
+import '../widgets/reader_toc_drawer.dart';
 import '../../../data/models/reader_config.dart';
 import '../../bookmark/providers/bookmark_provider.dart';
 
@@ -24,8 +26,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     with TickerProviderStateMixin {
   late AnimationController _animationController;
   bool _isAnimating = false;
+  final FocusNode _focusNode = FocusNode();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // 手势相关
   double _dragStartX = 0;
   double _dragDelta = 0;
   bool _isDragging = false;
@@ -46,23 +49,53 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       }
     });
 
-    // 进入沉浸式模式
     _enterImmersiveMode();
 
-    // 加载书籍
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(readerProvider.notifier).loadBook(widget.bookId);
+      _focusNode.requestFocus();
     });
   }
 
   @override
   void dispose() {
     _animationController.dispose();
-    // 保存阅读进度
+    _focusNode.dispose();
     ref.read(readerProvider.notifier).saveProgress(widget.bookId);
-    // 恢复系统 UI
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  bool _handleKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+
+    final state = ref.read(readerProvider);
+    final notifier = ref.read(readerProvider.notifier);
+
+    if (state.showMenu) {
+      if (event.logicalKey == LogicalKeyboardKey.escape) {
+        notifier.hideMenu();
+        return true;
+      }
+      return false;
+    }
+
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowRight:
+      case LogicalKeyboardKey.pageDown:
+      case LogicalKeyboardKey.space:
+        _animatePage(true);
+        return true;
+      case LogicalKeyboardKey.arrowLeft:
+      case LogicalKeyboardKey.pageUp:
+        _animatePage(false);
+        return true;
+      case LogicalKeyboardKey.escape:
+        notifier.hideMenu();
+        return true;
+      default:
+        return false;
+    }
   }
 
   /// 获取当前阅读主题
@@ -184,13 +217,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final styleResolver = TextStyleResolver(config);
     final renderer = ContentRenderer(styleResolver: styleResolver);
 
-    return Scaffold(
+    Widget scaffold = Scaffold(
+      key: _scaffoldKey,
       backgroundColor: readerTheme.backgroundColor,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: _getSystemUiOverlayStyle(readerTheme),
         child: Stack(
           children: [
-            // 主内容区域
             GestureDetector(
               onTapDown: (details) =>
                   _handleTap(details, MediaQuery.of(context).size),
@@ -207,10 +240,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
                 final threshold = MediaQuery.of(context).size.width * 0.2;
                 if (_dragDelta < -threshold) {
-                  // 左滑 -> 下一页
                   _animatePage(true);
                 } else if (_dragDelta > threshold) {
-                  // 右滑 -> 上一页
                   _animatePage(false);
                 }
                 _dragDelta = 0;
@@ -218,7 +249,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
               child: _buildContent(state, renderer, styleResolver, readerTheme),
             ),
 
-            // 进度条（底部常驻）
             if (!state.showMenu)
               Positioned(
                 left: 0,
@@ -227,15 +257,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                 child: ReaderProgressBar(state: state),
               ),
 
-            // 菜单覆盖层
             if (state.showMenu)
               ReaderMenu(
                 onBack: () => context.go('/bookshelf'),
                 onToc: () {
-                  // TODO: 打开目录
+                  ref.read(readerProvider.notifier).hideMenu();
+                  _scaffoldKey.currentState?.openDrawer();
                 },
                 onSettings: () {
-                  // TODO: 打开设置
+                  ref.read(readerProvider.notifier).hideMenu();
+                  context.go('/settings/reader');
                 },
                 onBookmark: _addBookmark,
                 onPreviousChapter: () {
@@ -256,7 +287,27 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           ],
         ),
       ),
+      drawer: state.content != null
+          ? ReaderTocDrawer(
+              toc: state.content!.toc,
+              chapters: state.content!.chapters,
+              currentChapter: state.currentChapter,
+              onChapterTap: (index) {
+                ref.read(readerProvider.notifier).goToChapter(index);
+                Navigator.of(context).pop();
+              },
+            )
+          : null,
     );
+
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      return KeyboardListener(
+        focusNode: _focusNode,
+        onKeyEvent: _handleKeyEvent,
+        child: scaffold,
+      );
+    }
+    return scaffold;
   }
 
   /// 构建阅读内容

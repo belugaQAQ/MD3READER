@@ -50,8 +50,13 @@ class ReaderMenu extends ConsumerWidget {
             ),
           ),
 
-          // 中间区域（点击关闭菜单）
-          const Expanded(child: SizedBox.expand()),
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => ref.read(readerProvider.notifier).hideMenu(),
+              child: const SizedBox.expand(),
+            ),
+          ),
 
           // 底部栏
           Container(

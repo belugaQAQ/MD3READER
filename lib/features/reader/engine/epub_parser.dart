@@ -12,7 +12,6 @@ class EpubParser {
     final title = epubBook.Title ?? '未知书名';
     final author = epubBook.Author ?? '未知作者';
 
-    // Extract chapters
     final chapters = <Chapter>[];
     final tocItems = <TocItem>[];
 
@@ -20,7 +19,6 @@ class EpubParser {
       _flattenChapters(epubBook.Chapters!, chapters, tocItems);
     }
 
-    // If no chapters found, try to extract from HTML content
     if (chapters.isEmpty && epubBook.Content?.Html != null) {
       int index = 0;
       for (final entry in epubBook.Content!.Html!.entries) {
@@ -29,7 +27,7 @@ class EpubParser {
           chapters.add(Chapter(
             title: _extractTitleFromHtml(htmlContent) ?? '第${index + 1}章',
             index: index,
-            contentBlocks: [ContentBlock.htmlFragment(htmlContent)],
+            contentBlocks: _parseHtmlToBlocks(htmlContent),
           ));
           tocItems.add(TocItem(
             title: chapters.last.title,
@@ -40,12 +38,9 @@ class EpubParser {
       }
     }
 
-    // Save cover image if available
     String? coverPath;
     if (epubBook.CoverImage != null) {
-      // Cover image will be saved by the import service
-      // For now, we just note that a cover exists
-      coverPath = null; // Will be set by import service
+      coverPath = null;
     }
 
     return BookContent(
@@ -71,7 +66,7 @@ class EpubParser {
         chapters.add(Chapter(
           title: chapterTitle,
           index: index,
-          contentBlocks: [ContentBlock.htmlFragment(htmlContent)],
+          contentBlocks: _parseHtmlToBlocks(htmlContent),
         ));
 
         final tocItem = TocItem(
@@ -80,7 +75,6 @@ class EpubParser {
           children: [],
         );
 
-        // Handle sub-chapters
         if (epubChapter.SubChapters != null &&
             epubChapter.SubChapters!.isNotEmpty) {
           _flattenChapters(
@@ -93,15 +87,85 @@ class EpubParser {
         tocItems.add(tocItem);
       } else if (epubChapter.SubChapters != null &&
           epubChapter.SubChapters!.isNotEmpty) {
-        // If the chapter itself has no content but has sub-chapters,
-        // just flatten the sub-chapters
         _flattenChapters(epubChapter.SubChapters!, chapters, tocItems);
       }
     }
   }
 
+  List<ContentBlock> _parseHtmlToBlocks(String rawHtml) {
+    final bodyContent = _extractBodyContent(rawHtml);
+    final cleaned = _cleanHtml(bodyContent);
+
+    if (cleaned.trim().isEmpty) return [];
+
+    return [ContentBlock.htmlFragment(cleaned)];
+  }
+
+  String _extractBodyContent(String html) {
+    final bodyMatch = RegExp(
+      r'<body[^>]*>([\s\S]*?)</body>',
+      caseSensitive: false,
+    ).firstMatch(html);
+
+    if (bodyMatch != null) {
+      return bodyMatch.group(1) ?? '';
+    }
+
+    final htmlTagMatch = RegExp(
+      r'<html[^>]*>([\s\S]*?)</html>',
+      caseSensitive: false,
+    ).firstMatch(html);
+
+    if (htmlTagMatch != null) {
+      final inner = htmlTagMatch.group(1) ?? '';
+      final innerBody = RegExp(
+        r'<body[^>]*>([\s\S]*?)</body>',
+        caseSensitive: false,
+      ).firstMatch(inner);
+      if (innerBody != null) return innerBody.group(1) ?? '';
+    }
+
+    return html;
+  }
+
+  String _cleanHtml(String html) {
+    var cleaned = html;
+
+    cleaned = cleaned.replaceAll(
+      RegExp(r'<script[\s\S]*?</script>', caseSensitive: false),
+      '',
+    );
+
+    cleaned = cleaned.replaceAll(
+      RegExp(r'<style[\s\S]*?</style>', caseSensitive: false),
+      '',
+    );
+
+    cleaned = cleaned.replaceAll(
+      RegExp(r'<link[^>]*>', caseSensitive: false),
+      '',
+    );
+
+    cleaned = cleaned.replaceAll(
+      RegExp(r'<meta[^>]*>', caseSensitive: false),
+      '',
+    );
+
+    cleaned = cleaned.replaceAllMapped(
+      RegExp(r'<img[^>]+src\s*=\s*["\']([^"\']*)["\'][^>]*>', caseSensitive: false),
+      (match) {
+        final src = match.group(1) ?? '';
+        if (src.startsWith('data:') || src.startsWith('http')) {
+          return match.group(0) ?? '';
+        }
+        return '';
+      },
+    );
+
+    return cleaned.trim();
+  }
+
   String? _extractTitleFromHtml(String html) {
-    // Try to find <title>, <h1>, <h2> tags
     final h1Match = RegExp(r'<h1[^>]*>(.*?)</h1>', caseSensitive: false)
         .firstMatch(html);
     if (h1Match != null) {
