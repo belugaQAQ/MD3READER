@@ -46,6 +46,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       }
     });
 
+    // 进入沉浸式模式
+    _enterImmersiveMode();
+
     // 加载书籍
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(readerProvider.notifier).loadBook(widget.bookId);
@@ -181,9 +184,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final styleResolver = TextStyleResolver(config);
     final renderer = ContentRenderer(styleResolver: styleResolver);
 
-    // 进入沉浸式模式
-    _enterImmersiveMode();
-
     return Scaffold(
       backgroundColor: readerTheme.backgroundColor,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -239,14 +239,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                 },
                 onBookmark: _addBookmark,
                 onPreviousChapter: () {
-                  ref.read(readerProvider.notifier).goToChapter(
-                        state.currentChapter - 1,
-                      );
+                  if (state.currentChapter > 0) {
+                    ref.read(readerProvider.notifier).goToChapter(
+                          state.currentChapter - 1,
+                        );
+                  }
                 },
                 onNextChapter: () {
-                  ref.read(readerProvider.notifier).goToChapter(
-                        state.currentChapter + 1,
-                      );
+                  if (state.currentChapter < state.totalChapters - 1) {
+                    ref.read(readerProvider.notifier).goToChapter(
+                          state.currentChapter + 1,
+                        );
+                  }
                 },
               ),
           ],
@@ -314,8 +318,44 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
 
     // 无内容
-    if (state.content == null || state.currentChapterData == null) {
-      return const SizedBox.shrink();
+    if (state.content == null || state.content!.chapters.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.menu_book_outlined,
+                size: 64,
+                color: readerTheme.secondaryColor,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '暂无内容',
+                style: TextStyle(
+                  fontSize: 18,
+                  color: readerTheme.textColor,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '该书籍可能没有可阅读的内容',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: readerTheme.secondaryColor,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              FilledButton.tonal(
+                onPressed: () => context.pop(),
+                child: const Text('返回书架'),
+              ),
+            ],
+          ),
+        ),
+      );
     }
 
     // 渲染当前章节内容

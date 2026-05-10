@@ -22,8 +22,8 @@ class BooksDao extends DatabaseAccessor<AppDatabase> with _$BooksDaoMixin {
         ..orderBy([(t) => OrderingTerm.asc(t.sortIndex)]))
       .watch();
 
-  Future<Book> getBookById(int id) =>
-      (select(booksTable)..where((t) => t.id.equals(id))).getSingle();
+  Future<Book?> getBookById(int id) =>
+      (select(booksTable)..where((t) => t.id.equals(id))).getSingleOrNull();
 
   Future<int> insertBook(BooksTableCompanion book) =>
       into(booksTable).insert(book);

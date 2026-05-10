@@ -15,7 +15,7 @@ class BookRepository {
   Stream<List<Book>> watchAllBooks() => _dao.watchAllBooks();
   Future<List<Book>> getAllBooks() => _dao.getAllBooks();
   Future<List<Book>> getBooksByGroup(int groupId) => _dao.getBooksByGroup(groupId);
-  Future<Book> getBookById(int id) => _dao.getBookById(id);
+  Future<Book?> getBookById(int id) => _dao.getBookById(id);
   Future<int> insertBook(BooksTableCompanion book) => _dao.insertBook(book);
   Future<bool> updateBook(BooksTableCompanion book) => _dao.updateBook(book);
   Future<void> deleteBook(int id) => _dao.deleteBook(id);

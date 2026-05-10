@@ -34,29 +34,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/settings',
             builder: (context, state) => const SettingsPage(),
-            routes: [
-              GoRoute(
-                path: 'reader',
-                parentNavigatorKey: _rootNavigatorKey,
-                pageBuilder: (context, state) => SlideTransitionPage(
-                  child: const ReaderSettingsPage(),
-                ),
-              ),
-              GoRoute(
-                path: 'theme',
-                parentNavigatorKey: _rootNavigatorKey,
-                pageBuilder: (context, state) => SlideTransitionPage(
-                  child: const ThemeSettingsPage(),
-                ),
-              ),
-              GoRoute(
-                path: 'sync',
-                parentNavigatorKey: _rootNavigatorKey,
-                pageBuilder: (context, state) => SlideTransitionPage(
-                  child: const SyncSettingsPage(),
-                ),
-              ),
-            ],
           ),
           GoRoute(
             path: '/bookmarks',
@@ -69,6 +46,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         pageBuilder: (context, state) => SlideTransitionPage(
           child: ReaderPage(bookId: int.parse(state.pathParameters['id']!)),
+        ),
+      ),
+      GoRoute(
+        path: '/settings/reader',
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => SlideTransitionPage(
+          child: const ReaderSettingsPage(),
+        ),
+      ),
+      GoRoute(
+        path: '/settings/theme',
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => SlideTransitionPage(
+          child: const ThemeSettingsPage(),
+        ),
+      ),
+      GoRoute(
+        path: '/settings/sync',
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => SlideTransitionPage(
+          child: const SyncSettingsPage(),
         ),
       ),
     ],

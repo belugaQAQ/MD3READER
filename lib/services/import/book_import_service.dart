@@ -51,7 +51,11 @@ class BookImportService {
     );
 
     final id = await _repository.insertBook(companion);
-    return await _repository.getBookById(id);
+    final book = await _repository.getBookById(id);
+    if (book == null) {
+      throw StateError('导入后书籍不存在');
+    }
+    return book;
   }
 
   /// Import all supported files from a directory recursively

@@ -15,6 +15,7 @@ class ReaderState {
   final BookContent? content;
   final int currentChapter;
   final int currentPage;
+  final int totalPages;
   final bool isLoading;
   final String? error;
   final ReaderConfig config;
@@ -24,6 +25,7 @@ class ReaderState {
     this.content,
     this.currentChapter = 0,
     this.currentPage = 0,
+    this.totalPages = 0,
     this.isLoading = false,
     this.error,
     this.config = const ReaderConfig(),
@@ -34,6 +36,7 @@ class ReaderState {
     BookContent? content,
     int? currentChapter,
     int? currentPage,
+    int? totalPages,
     bool? isLoading,
     String? error,
     ReaderConfig? config,
@@ -43,6 +46,7 @@ class ReaderState {
       content: content ?? this.content,
       currentChapter: currentChapter ?? this.currentChapter,
       currentPage: currentPage ?? this.currentPage,
+      totalPages: totalPages ?? this.totalPages,
       isLoading: isLoading ?? this.isLoading,
       error: error,
       config: config ?? this.config,
@@ -50,21 +54,28 @@ class ReaderState {
     );
   }
 
-  /// 获取当前章节
+  double get progress {
+    if (content == null || totalChapters == 0) return 0.0;
+    return (currentChapter + 1) / totalChapters;
+  }
+
   Chapter? get currentChapterData {
     if (content == null || currentChapter >= content!.chapters.length) return null;
     return content!.chapters[currentChapter];
   }
 
-  /// 获取总章节数
   int get totalChapters => content?.chapters.length ?? 0;
 
-  /// 是否有上一章
   bool get hasPreviousChapter => currentChapter > 0;
 
-  /// 是否有下一章
   bool get hasNextChapter =>
       content != null && currentChapter < content!.chapters.length - 1;
+
+  bool get hasNextPage =>
+      currentPage < totalPages - 1 || hasNextChapter;
+
+  bool get hasPreviousPage =>
+      currentPage > 0 || hasPreviousChapter;
 }
 
 /// 阅读器状态管理
@@ -84,9 +95,10 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     state = state.copyWith(isLoading: true, error: null);
 
     try {
-      // 从数据库获取书籍信息
       final book = await _bookRepository.getBookById(bookId);
-
+      if (book == null) {
+        throw Exception('书籍不存在');
+      }
       // 解析书籍内容
       final content = await BookParserFactory.parse(book.filePath);
 
@@ -126,35 +138,83 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       // 更新最后阅读时间
       await _bookRepository.updateLastRead(bookId);
 
+      final totalPagesPerChapter = _estimatePagesPerChapter(filteredChapters);
+      final totalPagesForChapter = totalPagesPerChapter[chapterIndex];
+
       state = state.copyWith(
         content: filteredContent,
         currentChapter: chapterIndex,
-        currentPage: pageIndex,
+        currentPage: pageIndex < totalPagesForChapter ? pageIndex : totalPagesForChapter - 1,
+        totalPages: totalPagesForChapter,
         isLoading: false,
       );
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: e.toString(),
+        error: '加载书籍失败: ${e.toString()}',
       );
     }
   }
 
-  /// 翻到下一页
-  void nextPage() {
-    final chapter = state.currentChapterData;
-    if (chapter == null) return;
-
-    state = state.copyWith(currentPage: state.currentPage + 1);
+  List<int> _estimatePagesPerChapter(List<Chapter> chapters) {
+    return chapters.map((ch) {
+      const int charsPerPage = 1500;
+      int contentLength = 0;
+      for (final block in ch.contentBlocks) {
+        block.when(
+          text: (content) => contentLength += content.length,
+          image: (path, alt) => contentLength += 100,
+          htmlFragment: (html) => contentLength += html.length,
+        );
+      }
+      if (contentLength == 0) return 1;
+      final pages = (contentLength / charsPerPage).ceil();
+      return pages > 0 ? pages : 1;
+    }).toList();
   }
 
-  /// 翻到上一页
+  List<int> _getChapterPages() {
+    if (state.content == null) return [];
+    return _estimatePagesPerChapter(state.content!.chapters);
+  }
+
+  int _getCurrentChapterPages() {
+    final chapterPages = _getChapterPages();
+    if (state.currentChapter < chapterPages.length) {
+      return chapterPages[state.currentChapter];
+    }
+    return 1;
+  }
+
+  void nextPage() {
+    if (state.content == null) return;
+
+    final chapterPages = _getCurrentChapterPages();
+    if (state.currentPage < chapterPages - 1) {
+      state = state.copyWith(currentPage: state.currentPage + 1);
+    } else if (state.hasNextChapter) {
+      state = state.copyWith(
+        currentChapter: state.currentChapter + 1,
+        currentPage: 0,
+      );
+    }
+  }
+
   void previousPage() {
+    if (state.content == null) return;
+
     if (state.currentPage > 0) {
       state = state.copyWith(currentPage: state.currentPage - 1);
     } else if (state.hasPreviousChapter) {
-      // 回到上一章
-      goToChapter(state.currentChapter - 1);
+      final prevChapterIndex = state.currentChapter - 1;
+      final chapterPages = _getChapterPages();
+      final prevPages = prevChapterIndex < chapterPages.length
+          ? chapterPages[prevChapterIndex]
+          : 1;
+      state = state.copyWith(
+        currentChapter: prevChapterIndex,
+        currentPage: prevPages - 1,
+      );
     }
   }
 
@@ -198,12 +258,11 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     );
   }
 
-  /// 计算阅读进度百分比
   double _calculateProgress() {
     if (state.content == null || state.content!.chapters.isEmpty) return 0.0;
     final total = state.content!.chapters.length;
     if (total <= 1) return 1.0;
-    return state.currentChapter / total;
+    return (state.currentChapter * state.totalPages + state.currentPage) / (total * state.totalPages);
   }
 }
 

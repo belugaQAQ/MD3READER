@@ -27,7 +27,7 @@ class BookshelfPage extends ConsumerWidget {
       ),
       body: booksAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => _buildErrorState(context, colorScheme, textTheme, error),
+        error: (error, stack) => _buildErrorState(context, ref, colorScheme, textTheme, error),
         data: (books) {
           if (books.isEmpty) {
             return _buildEmptyState(context, colorScheme, textTheme);
@@ -79,7 +79,7 @@ class BookshelfPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildErrorState(BuildContext context, ColorScheme colorScheme, TextTheme textTheme, Object error) {
+  Widget _buildErrorState(BuildContext context, WidgetRef ref, ColorScheme colorScheme, TextTheme textTheme, Object error) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -103,6 +103,13 @@ class BookshelfPage extends ConsumerWidget {
             style: textTheme.bodySmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: 24),
+          FilledButton.tonal(
+            onPressed: () {
+              ref.invalidate(bookshelfProvider);
+            },
+            child: const Text('重试'),
           ),
         ],
       ),
