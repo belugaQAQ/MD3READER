@@ -1,0 +1,122 @@
+<h2>系统架构设计</h2>
+<p class="subtitle">Feature-First 分层架构，参照 RikkaHub Desktop 模式</p>
+
+<div class="mockup">
+  <div class="mockup-header">整体架构层次</div>
+  <div class="mockup-body" style="padding: 24px; font-family: 'Segoe UI', sans-serif;">
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+
+      <!-- UI Layer -->
+      <div style="background: #E8DEF8; border-radius: 12px; padding: 16px; border: 2px solid #6750A4;">
+        <div style="font-weight: 700; font-size: 14px; color: #21005D; margin-bottom: 8px;">📱 UI 层 (Features)</div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <span style="background: #D0BCFF; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">书架</span>
+          <span style="background: #D0BCFF; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">阅读器</span>
+          <span style="background: #D0BCFF; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">书库</span>
+          <span style="background: #D0BCFF; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">设置</span>
+          <span style="background: #D0BCFF; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">搜索</span>
+          <span style="background: #D0BCFF; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">书签</span>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div style="text-align: center; color: #6750A4; font-size: 20px;">↕ Riverpod Providers</div>
+
+      <!-- Service Layer -->
+      <div style="background: #E3F2FD; border-radius: 12px; padding: 16px; border: 2px solid #1565C0;">
+        <div style="font-weight: 700; font-size: 14px; color: #0D47A1; margin-bottom: 8px;">⚙️ 服务层 (Services)</div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <span style="background: #BBDEFB; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">阅读引擎</span>
+          <span style="background: #BBDEFB; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">EPUB解析</span>
+          <span style="background: #BBDEFB; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">TXT解析</span>
+          <span style="background: #BBDEFB; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">MOBI解析</span>
+          <span style="background: #BBDEFB; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">翻页动画</span>
+          <span style="background: #BBDEFB; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">WebDAV</span>
+          <span style="background: #BBDEFB; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;">导入导出</span>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div style="text-align: center; color: #1565C0; font-size: 20px;">↕ Repository 接口</div>
+
+      <!-- Data Layer -->
+      <div style="background: #E8F5E9; border-radius: 12px; padding: 16px; border: 2px solid #2E7D32;">
+        <div style="font-weight: 700; font-size: 14px; color: #1B5E20; margin-bottom: 8px;">💾 数据层 (Data)</div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <div style="background: #C8E6C9; padding: 8px 12px; border-radius: 8px; font-size: 12px;">
+            <div style="font-weight: 600;">Drift (SQLite)</div>
+            <div style="color: #33691E; margin-top: 2px;">书籍/进度/书签/设置</div>
+          </div>
+          <div style="background: #C8E6C9; padding: 8px 12px; border-radius: 8px; font-size: 12px;">
+            <div style="font-weight: 600;">SharedPreferences</div>
+            <div style="color: #33691E; margin-top: 2px;">阅读偏好/主题配置</div>
+          </div>
+          <div style="background: #C8E6C9; padding: 8px 12px; border-radius: 8px; font-size: 12px;">
+            <div style="font-weight: 600;">文件系统</div>
+            <div style="color: #33691E; margin-top: 2px;">EPUB/TXT/MOBI 文件</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 24px;">
+  <h3>目录结构</h3>
+  <div class="mockup">
+    <div class="mockup-header">lib/ 项目结构</div>
+    <div class="mockup-body" style="padding: 16px; font-family: 'Consolas', 'Monaco', monospace; font-size: 13px; line-height: 1.6;">
+<pre style="margin:0; white-space: pre;">
+lib/
+├── main.dart
+├── app.dart
+├── core/
+│   ├── constants/          # 常量定义
+│   ├── extensions/         # Dart/Flutter 扩展
+│   ├── router/             # GoRouter 路由配置
+│   ├── theme/              # MD3 主题系统
+│   │   ├── app_theme.dart
+│   │   ├── colors.dart
+│   │   ├── text_styles.dart
+│   │   └── responsive_layout.dart
+│   ├── utils/              # 工具类
+│   └── widgets/            # 通用组件
+│       ├── adaptive_scaffold.dart
+│       ├── card_group.dart
+│       └── error_page.dart
+├── data/
+│   ├── datasources/
+│   │   ├── local/database/ # Drift 数据库 + DAO
+│   │   └── local/prefs/    # SharedPreferences
+│   ├── models/             # Freezed 数据模型
+│   ├── providers/          # 全局 Provider
+│   └── repositories/       # 仓储实现
+├── features/
+│   ├── bookshelf/          # 书架
+│   │   ├── pages/
+│   │   ├── providers/
+│   │   └── widgets/
+│   ├── reader/             # 阅读器（核心）
+│   │   ├── pages/
+│   │   ├── providers/
+│   │   ├── widgets/
+│   │   └── engine/         # 阅读引擎
+│   │       ├── epub_parser.dart
+│   │       ├── txt_parser.dart
+│   │       ├── mobi_parser.dart
+│   │       ├── page_calculator.dart
+│   │       ├── page_animations/
+│   │       └── content_renderer.dart
+│   ├── library/            # 书库（本地文件浏览）
+│   ├── search/             # 搜索
+│   ├── bookmark/           # 书签
+│   ├── settings/           # 设置
+│   └── sync/               # WebDAV 同步
+└── services/               # 跨功能服务
+    ├── import/             # 书籍导入服务
+    └── webdav/             # WebDAV 客户端
+</pre>
+    </div>
+  </div>
+</div>

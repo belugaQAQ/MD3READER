@@ -1,0 +1,41 @@
+name: ebook_reader
+description: A Material Design 3 ebook reader built with Flutter
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^2.4.9
+  go_router: ^13.0.0
+  drift: ^2.14.1
+  sqlite3_flutter_libs: ^0.5.18
+  freezed_annotation: ^2.4.1
+  json_annotation: ^4.8.1
+  shared_preferences: ^2.2.2
+  window_manager: ^0.3.7
+  path_provider: ^2.1.1
+  file_picker: ^6.1.1
+  url_launcher: ^6.2.2
+  epubx: ^4.0.0
+  flutter_widget_from_html: ^0.15.0
+  webdav_client: ^1.2.0
+  uuid: ^4.2.1
+  intl: ^0.20.2
+  collection: ^1.18.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  build_runner: ^2.4.7
+  freezed: ^2.4.5
+  json_serializable: ^6.7.1
+  drift_dev: ^2.14.1
+  flutter_lints: ^3.0.1
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,163 @@
+<h2>阅读引擎设计</h2>
+<p class="subtitle">Flutter 原生渲染引擎 — 深度自定义阅读体验的核心</p>
+
+<div class="section">
+  <h3>引擎架构</h3>
+  <div class="mockup">
+    <div class="mockup-header">阅读引擎内部架构</div>
+    <div class="mockup-body" style="padding: 20px; font-family: 'Segoe UI', sans-serif;">
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+
+        <!-- Parser Layer -->
+        <div style="background: #FFF3E0; border-radius: 12px; padding: 14px; border: 2px solid #E65100;">
+          <div style="font-weight: 700; font-size: 13px; color: #BF360C; margin-bottom: 8px;">📄 格式解析层 (Parsers)</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <div style="background: #FFE0B2; padding: 6px 12px; border-radius: 8px; font-size: 11px;">
+              <div style="font-weight: 600;">EpubParser</div>
+              <div style="color: #E65100; margin-top: 2px;">epubx 解压 → HTML+CSS+图片 → BookContent</div>
+            </div>
+            <div style="background: #FFE0B2; padding: 6px 12px; border-radius: 8px; font-size: 11px;">
+              <div style="font-weight: 600;">TxtParser</div>
+              <div style="color: #E65100; margin-top: 2px;">编码检测 → 章节正则拆分 → BookContent</div>
+            </div>
+            <div style="background: #FFE0B2; padding: 6px 12px; border-radius: 8px; font-size: 11px;">
+              <div style="font-weight: 600;">MobiParser</div>
+              <div style="color: #E65100; margin-top: 2px;">MOBI 解包 → HTML 提取 → BookContent</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arrow -->
+        <div style="text-align: center; color: #E65100; font-size: 16px;">↓ 统一输出 BookContent</div>
+
+        <!-- Content Model -->
+        <div style="background: #F3E5F5; border-radius: 12px; padding: 14px; border: 2px solid #7B1FA2;">
+          <div style="font-weight: 700; font-size: 13px; color: #4A148C; margin-bottom: 8px;">📋 统一内容模型 (BookContent)</div>
+          <div style="display: flex; gap: 16px; font-size: 11px;">
+            <div><span style="font-weight: 600;">chapters</span>: List&lt;Chapter&gt;</div>
+            <div><span style="font-weight: 600;">metadata</span>: 书名/作者/封面</div>
+            <div><span style="font-weight: 600;">toc</span>: 目录树</div>
+          </div>
+          <div style="margin-top: 8px; background: #E1BEE7; padding: 8px; border-radius: 8px; font-size: 11px;">
+            <span style="font-weight: 600;">Chapter</span> = { title, contentBlocks: List&lt;ContentBlock&gt; }<br>
+            <span style="font-weight: 600;">ContentBlock</span> = Text | Image | HtmlFragment（密封类）
+          </div>
+        </div>
+
+        <!-- Arrow -->
+        <div style="text-align: center; color: #7B1FA2; font-size: 16px;">↓ 传入排版引擎</div>
+
+        <!-- Layout Engine -->
+        <div style="background: #E3F2FD; border-radius: 12px; padding: 14px; border: 2px solid #1565C0;">
+          <div style="font-weight: 700; font-size: 13px; color: #0D47A1; margin-bottom: 8px;">📐 排版引擎 (Layout Engine)</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <div style="background: #BBDEFB; padding: 6px 12px; border-radius: 8px; font-size: 11px;">
+              <div style="font-weight: 600;">TextStyleResolver</div>
+              <div style="color: #0D47A1;">字体/字号/行距/段距 → TextStyle</div>
+            </div>
+            <div style="background: #BBDEFB; padding: 6px 12px; border-radius: 8px; font-size: 11px;">
+              <div style="font-weight: 600;">ContentRenderer</div>
+              <div style="color: #0D47A1;">ContentBlock → Flutter Widget</div>
+            </div>
+            <div style="background: #BBDEFB; padding: 6px 12px; border-radius: 8px; font-size: 11px;">
+              <div style="font-weight: 600;">PageCalculator</div>
+              <div style="color: #0D47A1;">Widget → 分页（按屏幕尺寸切页）</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arrow -->
+        <div style="text-align: center; color: #1565C0; font-size: 16px;">↓ 输出 List&lt;Page&gt;</div>
+
+        <!-- Animation Layer -->
+        <div style="background: #E8F5E9; border-radius: 12px; padding: 14px; border: 2px solid #2E7D32;">
+          <div style="font-weight: 700; font-size: 13px; color: #1B5E20; margin-bottom: 8px;">🎬 翻页动画层 (Page Animations)</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <span style="background: #C8E6C9; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 500;">SimulationPage (仿真)</span>
+            <span style="background: #C8E6C9; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 500;">CoverPage (覆盖)</span>
+            <span style="background: #C8E6C9; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 500;">SlidePage (滑动)</span>
+            <span style="background: #C8E6C9; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 500;">ScrollPage (滚动)</span>
+            <span style="background: #C8E6C9; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 500;">FadePage (淡入淡出)</span>
+            <span style="background: #C8E6C9; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 500;">NonePage (无动画)</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 24px;">
+  <h3>分页计算策略</h3>
+  <div class="mockup">
+    <div class="mockup-body" style="padding: 16px;">
+      <div style="display: flex; gap: 16px;">
+        <div style="flex: 1;">
+          <h4 style="color: #6750A4; margin-bottom: 8px;">预计算（翻页模式）</h4>
+          <div style="font-size: 12px; line-height: 1.6; color: #49454F;">
+            打开章节时，使用 <code>LayoutBuilder</code> + 自定义 <code>RenderBox</code> 预计算所有页面。<br><br>
+            • 当前章节全部页面预计算<br>
+            • 前后章节后台预加载<br>
+            • 翻页时直接切换，零延迟<br>
+            • 内存换速度策略
+          </div>
+        </div>
+        <div style="flex: 1;">
+          <h4 style="color: #6750A4; margin-bottom: 8px;">流式（滚动模式）</h4>
+          <div style="font-size: 12px; line-height: 1.6; color: #49454F;">
+            使用 <code>CustomScrollView</code> + <code>Sliver</code> 实现无限滚动。<br><br>
+            • 按需渲染可见区域<br>
+            • 章节间自动插入分隔<br>
+            • 内存占用低<br>
+            • 适合超长书籍
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 24px;">
+  <h3>深度自定义项</h3>
+  <div class="mockup">
+    <div class="mockup-body" style="padding: 16px;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+        <tr style="background: #F3EDF7;">
+          <th style="padding: 8px; text-align: left;">类别</th>
+          <th style="padding: 8px; text-align: left;">可调项</th>
+          <th style="padding: 8px; text-align: left;">实现方式</th>
+        </tr>
+        <tr>
+          <td style="padding: 8px; font-weight: 600; color: #6750A4;">字体</td>
+          <td style="padding: 8px;">字体族、字号(12-36)、加粗、斜体</td>
+          <td style="padding: 8px;">TextStyleResolver 动态生成 TextStyle</td>
+        </tr>
+        <tr style="background: #FFFBFE;">
+          <td style="padding: 8px; font-weight: 600; color: #6750A4;">排版</td>
+          <td style="padding: 8px;">行距(1.0-3.0)、段距、缩进、对齐</td>
+          <td style="padding: 8px;">ContentRenderer 应用 strutStyle + padding</td>
+        </tr>
+        <tr>
+          <td style="padding: 8px; font-weight: 600; color: #6750A4;">主题</td>
+          <td style="padding: 8px;">背景色/图片、文字色、6种预设+自定义</td>
+          <td style="padding: 8px;">ReaderTheme 配置对象，实时切换</td>
+        </tr>
+        <tr style="background: #FFFBFE;">
+          <td style="padding: 8px; font-weight: 600; color: #6750A4;">翻页</td>
+          <td style="padding: 8px;">6种动画模式、动画速度</td>
+          <td style="padding: 8px;">PageAnimation 抽象类 + 6种实现</td>
+        </tr>
+        <tr>
+          <td style="padding: 8px; font-weight: 600; color: #6750A4;">净化</td>
+          <td style="padding: 8px;">正则替换规则、广告过滤</td>
+          <td style="padding: 8px;">ContentFilter 管道，解析后、渲染前执行</td>
+        </tr>
+        <tr style="background: #FFFBFE;">
+          <td style="padding: 8px; font-weight: 600; color: #6750A4;">其他</td>
+          <td style="padding: 8px;">简繁转换、音量键翻页、屏幕方向锁定</td>
+          <td style="padding: 8px;">各独立 Service 处理</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>
